@@ -27,7 +27,7 @@ jobs:
       - name: Materialize project
         id: source
         run: |
-          stage=$(python tools/materialize.py notebooks/Awlawiya.ipynb build)
+          stage=$(python tools/materialize.py notebooks/Awlawiya_Waleed.ipynb build)
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
       - name: Install and test
         working-directory: build
@@ -76,7 +76,7 @@ jobs:
         working-directory: build
         run: docker compose down -v
       - name: Prepare clean artifact
-        run: python tools/materialize.py notebooks/Awlawiya.ipynb artifact
+        run: python tools/materialize.py notebooks/Awlawiya_Waleed.ipynb artifact
       - name: Save project files
         uses: actions/upload-artifact@v4
         with:
