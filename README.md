@@ -1,60 +1,238 @@
-# Awlawiya — Ticket Priority Service
+# Awlawiya — AI-Powered Ticket Priority Service
 
-## 1. Project overview
+[![CI](https://github.com/rWlid/awlawiya-waleed/actions/workflows/workshop.yml/badge.svg)](https://github.com/rWlid/awlawiya-waleed/actions/workflows/workshop.yml)
 
-Awlawiya is a small FastAPI service that suggests a priority for a **synthetic** support ticket,
-so a fictional support team gets consistent suggestions. It never changes real tickets.
+## 1. Project Overview
 
-The scoring model is a versioned JSON logistic model (`model/priority.json`) fitted on synthetic
-teaching data. A score of 0.5 or more means `high`, otherwise `normal`.
+Awlawiya is a machine-learning-powered REST API that predicts the priority of synthetic customer support tickets.
 
-Endpoints:
-- `POST /v1/predict`: returns a priority suggestion
-- `GET /health`: liveness check
-- `GET /ready`: readiness; returns 503 until the model is loaded
+The service analyzes ticket information and returns a priority classification:
 
-## 2. Inputs
+- **High:** The ticket has a model score of 0.5 or higher.
+- **Normal:** The ticket has a model score below 0.5.
 
-`POST /v1/predict` accepts exactly three fields. Any other field is rejected with **422**.
+The project demonstrates how to build, test, package, review, and release a small machine-learning service using modern software engineering practices.
 
-| Field                 | Type  | Rules                                         |
-|-----------------------|-------|-----------------------------------------------|
-| `hours_open`          | float | 0 to 720; fractions allowed; no NaN/infinity  |
-| `followups`           | int   | 0 to 30; whole numbers only                   |
-| `service_interrupted` | bool  | `true` or `false` only                        |
+**Important:** This is an educational demonstration using synthetic data. It does not connect to or modify real customer support systems. Its scores are model outputs, not calibrated probabilities or guarantees.
 
-Validation is strict: `"0"` (a string) or `0.5` for `followups` is rejected with 422.
+## 2. Features
 
-## 3. Outputs
+- Machine-learning-based ticket priority prediction.
+- Versioned JSON model.
+- Strict input validation.
+- REST API built with FastAPI.
+- Health and readiness endpoints.
+- Automated testing and code-quality checks.
+- Docker-based application packaging.
+- CI/CD automation using GitHub Actions.
+- Container image publication to GitHub Container Registry (GHCR).
+- Staging acceptance check against the published image.
 
-| Field           | Type   | Meaning                                                   |
-|-----------------|--------|-----------------------------------------------------------|
-| `priority`      | string | `"normal"` or `"high"`                                    |
-| `score`         | float  | 0 to 1, rounded to 6 decimals (not calibrated confidence) |
-| `model_version` | string | Version of the loaded model, e.g. `synthetic-lr-v1`       |
+## 3. Technology Stack
 
-## 4. Observed result
+| Technology | Purpose |
+|---|---|
+| Python | Application language |
+| FastAPI | REST API framework |
+| Pydantic | Request validation |
+| JSON | Model storage |
+| Pytest | Automated testing |
+| Ruff | Code quality checks |
+| Docker | Application containerization |
+| Docker Compose | Local service orchestration |
+| GitHub Actions | CI/CD automation |
+| GHCR | Container image registry |
 
-Day 1 demo run (in-process TestClient):
+## 4. API Documentation
 
-Request:
+Once the application is running, interactive API documentation is available at:
+
+`http://localhost:8000/docs`
+
+### Available Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/v1/predict` | Predict ticket priority |
+| GET | `/health` | Check whether the service is alive |
+| GET | `/ready` | Check whether the service is ready to accept requests |
+
+### Prediction Input
+
+The prediction endpoint accepts exactly three fields:
+
+| Field | Type | Valid range |
+|---|---|---|
+| `hours_open` | Number | 0–720 |
+| `followups` | Integer | 0–30 |
+| `service_interrupted` | Boolean | `true` or `false` |
+
+Example request:
+
 ```json
-POST /v1/predict
-{"hours_open": 2, "followups": 0, "service_interrupted": false}
+{
+  "hours_open": 2,
+  "followups": 5,
+  "service_interrupted": false
+}
 ```
 
-Response (200):
-```json
-{"priority": "normal", "score": 0.004084, "model_version": "synthetic-lr-v1"}
+### Prediction Output
+
+The response contains:
+
+| Field | Description |
+|---|---|
+| `priority` | Predicted priority: `high` or `normal` |
+| `score` | Model score between 0 and 1, rounded to six decimal places |
+| `model_version` | Version of the loaded model |
+
+Invalid requests are rejected with HTTP 422.
+
+## 5. Running the Project
+
+### Requirements
+
+- Python 3.12 or compatible version.
+- pip.
+- Docker (optional, for container execution).
+
+### Run Locally
+
+Clone the repository:
+
+```bash
+git clone https://github.com/rWlid/awlawiya-waleed.git
+cd awlawiya-waleed
 ```
 
-Same run: `followups: "0"` returned 422, and `/ready` with a missing model file returned 503.
-Tests: `8 passed` (7 reference + 1 added fractional follow-up case).
+Install dependencies:
 
-## 5. Evidence links
+```bash
+pip install -r requirements.txt
+```
 
-- Day 1 Actions run (workshop branch): _pending_
-- Day 2 Docker/Compose smoke run: _pending_
-- Pull request and review: _pending_
-- Red (failing) and repaired (green) runs: _pending_
-- Release `v1.0.0`, workflow URL and image digest: _pending_
+Start the API:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Open:
+
+`http://localhost:8000/docs`
+
+### Run with Docker Compose
+
+```bash
+docker compose up --build
+```
+
+The API should then be accessible at:
+
+`http://localhost:8000/docs`
+
+## 6. Testing and Code Quality
+
+The project includes automated tests for application behavior, API validation, and important boundary conditions.
+
+Run the test suite:
+
+```bash
+python -m pytest
+```
+
+Run Ruff:
+
+```bash
+python -m ruff check app tests scripts
+```
+
+The completed Day 3 regression suite passed **21 tests** locally.
+
+The CI workflow also runs automated verification and quality checks before changes are accepted.
+
+## 7. Architecture
+
+The application separates its responsibilities into distinct parts:
+
+- **API layer:** Receives HTTP requests and returns responses.
+- **Domain layer:** Applies the priority decision rule.
+- **Model layer:** Loads the versioned model and calculates scores.
+- **Tests:** Verify expected behavior and protect against regressions.
+- **Deployment:** Packages the application in Docker and publishes a container image.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the detailed architecture, request flow, deployment process, and design decisions.
+
+## 8. CI/CD and Release
+
+The project uses GitHub Actions to automate verification and release workflows.
+
+The completed workflow demonstrates:
+
+1. Automated code verification.
+2. Testing and quality checks.
+3. Docker image building.
+4. Publishing the image to GitHub Container Registry.
+5. Pulling and running the published image in staging.
+6. Checking the application's HTTP acceptance behavior.
+
+### Release
+
+The first completed release is:
+
+**[v1.0.0](https://github.com/rWlid/awlawiya-waleed/releases/tag/v1.0.0)**
+
+Published container image:
+
+`ghcr.io/rwlid/awlawiya-waleed`
+
+Verified image digest:
+
+```text
+sha256:6ad36b852b956b43f046f47f855a0a26e8e3540069217e9fbc4b358e152d1262
+```
+
+The staging workflow successfully tested the exact image by digest.
+
+## 9. Engineering Evidence
+
+The following links document the project's development and verification.
+
+| Evidence | Link |
+|---|---|
+| Source repository | [GitHub](https://github.com/rWlid/awlawiya-waleed) |
+| Reviewed pull request | [PR #1](https://github.com/rWlid/awlawiya-waleed/pull/1) |
+| Deliberate regression test | [Red CI run](https://github.com/rWlid/awlawiya-waleed/actions/runs/49492205242/job/152361368824) |
+| Repaired implementation | [Repair commit](https://github.com/rWlid/awlawiya-waleed/commit/f82bfd2937eff9251de7f3cc3b56fd37ee054c48) |
+| Release | [v1.0.0](https://github.com/rWlid/awlawiya-waleed/releases/tag/v1.0.0) |
+| Successful release workflow | [GitHub Actions](https://github.com/rWlid/awlawiya-waleed/actions/runs/49504322147) |
+| Generated artifacts | [Download workflow artifact](https://github.com/rWlid/awlawiya-waleed/actions/runs/49504322147/artifacts/16861886802) |
+
+## 10. Limitations
+
+- The model was trained using synthetic educational data.
+- Predictions should not be treated as operational decisions.
+- Model scores are not calibrated confidence values.
+- The service does not integrate with a real ticket-management platform.
+- Successful tests and staging checks do not prove production readiness or real-world model accuracy.
+
+## 11. Project Status
+
+The initial engineering workshop milestone has been completed:
+
+- [x] API implementation
+- [x] Input validation
+- [x] Automated tests
+- [x] Regression protection
+- [x] Code-quality checks
+- [x] Docker packaging
+- [x] Pull request review
+- [x] CI verification
+- [x] Versioned release
+- [x] Container publication
+- [x] Staging acceptance check
+
+---
+
+**Awlawiya — A practical demonstration of building and releasing a machine-learning API using sound software engineering practices.**
