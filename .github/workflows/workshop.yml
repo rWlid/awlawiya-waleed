@@ -29,6 +29,10 @@ jobs:
         run: |
           stage=$(python tools/materialize.py notebooks/Awlawiya_Waleed.ipynb build)
           echo "stage=$stage" >> "$GITHUB_OUTPUT"
+      - name: Compile Python source
+        working-directory: build
+        run: python -m compileall -q app
+        
       - name: Install and test
         working-directory: build
         run: |
