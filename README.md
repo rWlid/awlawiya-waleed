@@ -4,6 +4,8 @@
 
 ## 1. Project Overview
 
+Capstone Project for SDAIA Academy training program. GitHub: [@SDAIAAcademy](https://github.com/SDAIAAcademy) 
+
 Awlawiya is a machine-learning-powered REST API that predicts the priority of synthetic customer support tickets.
 
 The service analyzes ticket information and returns a priority classification:
@@ -149,6 +151,39 @@ python -m ruff check app tests scripts
 ```
 
 The completed Day 3 regression suite passed **21 tests** locally.
+
+### Regression: Protecting the Priority Threshold
+
+An important regression was deliberately introduced during development to verify that the automated tests could detect a change in business behavior.
+
+The original priority rule was:
+
+```python
+score >= 0.5
+```
+
+This means a score of exactly `0.5` must be classified as `high`.
+
+We deliberately changed the comparison from `>=` to `>` as a failure experiment. This introduced a boundary bug: a score of exactly `0.5` would incorrectly be classified as `normal`.
+
+The CI workflow detected the regression and produced a failing run.
+
+**The repair:**
+
+We restored the inclusive comparison:
+
+```python
+score >= 0.5
+```
+
+We also strengthened the regression tests to check:
+
+- `0.499999` is classified as `normal`.
+- `0.5` is classified as `high`.
+- `0.500001` is classified as `high`.
+- A score of `0.4999996`, which rounds to `0.5`, is classified as `high`.
+
+This demonstrates how a deliberate failure, an automated test, and a verified repair can protect an important application rule from future regressions.
 
 The CI workflow also runs automated verification and quality checks before changes are accepted.
 
